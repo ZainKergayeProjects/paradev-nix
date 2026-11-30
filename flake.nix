@@ -45,19 +45,40 @@
       packages.${system} = rec {
         paradev = pkgs.appimageTools.wrapType2 rec {
           pname = "paradev";
-          version = "2.0.5";
+          version = "2.0.12";
 
           src = pkgs.fetchurl {
-            url = "https://github.com/ParadevAI/Paradev/releases/download/desktop-v${version}/superset-${version}-x86_64.AppImage";
-            hash = "sha256:a7d40727a7fda81bf09245b2c3118618df35c912e402ba492033e4dce552dca5";
+            url = "https://github.com/ParadevAI/Paradev/releases/download/desktop-v${version}/paradev-${version}-x86_64.AppImage";
+            hash = "sha256:90eb8a1230c6e522cd7f2019815e4681a8c3f05e05a478a4709fd246004a6e4b";
           };
 
           extraPkgs = pkgs: with pkgs; [
+            # Native keyboard mapping and GTK3 tray support.
+            libxkbfile
+            libappindicator
             bubblewrap
+            # Helpers spawned by the desktop app and local host service.
+            git
             gh
-            libsecret
+            openssh
+            procps
+            ripgrep
+            gnutar
+            gzip
+            pulseaudio # paplay for notification sounds
+            alsa-utils # aplay fallback
             codex
           ];
+
+          extraInstallCommands = let
+            contents = pkgs.appimageTools.extract { inherit pname version src; };
+          in ''
+            install -Dm644 ${contents}/superset.desktop $out/share/applications/paradev.desktop
+            substituteInPlace $out/share/applications/paradev.desktop \
+              --replace-fail "Exec=AppRun" "Exec=$out/bin/paradev" \
+              --replace-fail "Exec=superset" "Exec=$out/bin/paradev"
+            cp -r ${contents}/usr/share/icons $out/share/icons
+          '';
 
           meta = with pkgs.lib; {
             description = "Desktop workspace for running coding agents in parallel";
