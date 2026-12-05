@@ -112,6 +112,14 @@ and manual dispatch:
 - **Tests** runs `nix flake check`, covering module configurations and the
   headless native-addon, terminal, migration, and startup checks.
 
-Both use pinned action commits and Nix-store caching. Builds run one Nix job
-at a time to limit memory and disk usage on hosted runners. No Paradev API
-key or additional repository secret is required.
+Both use pinned action commits and the `zain-system-cache` Cachix cache, matching
+[nixosdotfiles](https://github.com/ZainKergaye/nixosdotfiles/blob/master/.github/workflows/build-pr.yml).
+Set the repository secret `CACHIX_AUTH_TOKEN` to allow uploads on pushes and
+manual runs. Pull requests only download cached builds and receive no Cachix
+token. No Paradev API key is needed for CI.
+
+Builds run one Nix job at a time to limit memory and disk usage on hosted
+runners. The workflows use explicit `path:.` flake references because Nix's
+Git fetcher does not support this repository's SHA-256 object format. When
+working in a SHA-256 checkout, use `nix build path:.#paradev` and
+`nix flake check path:.` for the same reason.
