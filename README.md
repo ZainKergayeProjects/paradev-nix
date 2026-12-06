@@ -4,9 +4,13 @@ This flake builds Paradev 2.0.12 from its upstream source release for Linux
 x86_64. Linux support is experimental upstream.
 
 ```console
-nix build .
-nix run .
+nix build path:.
+nix run path:.
 ```
+
+Use the explicit `path:.` flake reference in this SHA-256 Git repository.
+Some Nix releases use a libgit2 version that cannot read SHA-256 Git object
+formats and otherwise try to load the checkout as `git+file:`.
 
 Or add it to a flake input and install `packages.x86_64-linux.paradev`.
 The installed executable is `paradev`, with a desktop launcher, icons, and
