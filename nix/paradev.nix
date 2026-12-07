@@ -72,6 +72,11 @@ let
         --replace-fail '"build": "cli-framework build"' '"build": "bun ../cli-framework/src/bin.ts build"'
       substituteInPlace apps/desktop/src/main/lib/auto-updater.ts \
         --replace-fail 'const IS_AUTO_UPDATE_PLATFORM = PLATFORM.IS_MAC || PLATFORM.IS_LINUX;' 'const IS_AUTO_UPDATE_PLATFORM = false;'
+      # Paradev generates agent wrappers from this template.  On NixOS there
+      # is no /bin/bash, so the wrapper otherwise dies before it can locate
+      # Codex or any other Bash-based agent CLI.
+      substituteInPlace packages/agent-setup/src/agent-wrappers-common.ts \
+        --replace-fail '#!/bin/bash' '#!${pkgs.bash}/bin/bash'
     '';
     dontConfigure = true;
     dontStrip = true; # Bun's compiled CLI stores its program in the executable.
@@ -153,8 +158,13 @@ pkgs.stdenv.mkDerivation {
       "$nativeModules/@parcel/watcher-linux-x64-glibc/watcher.node"
     rm -rf "$nativeModules/@parcel/watcher-linux-x64-musl"
     find "$nativeModules" -name '*.musl.node' -delete
+    mkdir -p "$out/libexec/paradev-cli"
+    ln -s "$out/lib/paradev/resources/resources/bin/superset" \
+      "$out/libexec/paradev-cli/paradev"
+    ln -s "$out/lib/paradev/resources/resources/bin/superset" \
+      "$out/libexec/paradev-cli/superset"
     makeWrapper "$out/lib/paradev/superset" "$out/bin/paradev" \
-      --prefix PATH : ${lib.makeBinPath runtimeInputs} \
+      --prefix PATH : "$out/libexec/paradev-cli:${lib.makeBinPath runtimeInputs}" \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibraries}
     mkdir -p "$out/share/applications"
     cp ${desktopItem}/share/applications/paradev.desktop "$out/share/applications/"
